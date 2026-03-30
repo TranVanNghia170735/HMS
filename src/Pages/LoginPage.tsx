@@ -2,9 +2,15 @@ import { Button, PasswordInput, TextInput } from "@mantine/core";
 import { IconHeartbeat } from "@tabler/icons-react";
 
 import { useForm } from "@mantine/form";
-import { Link } from "react-router";
+import React from "react";
+import { Link, useNavigate } from "react-router";
+import { loginUser } from "../Service/UserService";
+import { errorNotification, successNotification } from "../Utility/NotificationUtil";
 
 const LoginPage = () => {
+   const [loading, setLoading] = React.useState(false);
+   const navigate = useNavigate();
+
    const form = useForm({
       initialValues: {
          email: "",
@@ -18,8 +24,21 @@ const LoginPage = () => {
    });
 
    const handleSubmit = (values: typeof form.values) => {
-      console.log(values);
+      setLoading(true);
+      loginUser(values)
+         .then((_data) => {
+            console.log(_data);
+            successNotification("Login Successfully");
+            navigate("/dashboard");
+         })
+         .catch((error: any) => {
+            errorNotification(error.response?.data?.errorMessage || "Login failed");
+         })
+         .finally(() => {
+            setLoading(false);
+         });
    };
+
    return (
       <div
          style={{ background: 'url("/bg.jpg")' }}
@@ -50,11 +69,10 @@ const LoginPage = () => {
                   placeholder="Password"
                   {...form.getInputProps("password")}
                />
-               <Button type="submit" color="pink" radius="md" size="md">
+               <Button loading={loading} type="submit" color="pink" radius="md" size="md">
                   Login
                </Button>
                <div className="text-neutral-100 text-sm self-center">
-                  {" "}
                   Don't have an account ?
                   <Link to="/register" className="hover:underline">
                      Register

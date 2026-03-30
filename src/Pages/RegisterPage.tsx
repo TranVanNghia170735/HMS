@@ -2,11 +2,17 @@ import { Button, PasswordInput, SegmentedControl, TextInput } from "@mantine/cor
 import { IconHeartbeat } from "@tabler/icons-react";
 
 import { useForm } from "@mantine/form";
-import { Link } from "react-router";
+import React from "react";
+import { Link, useNavigate } from "react-router";
+import { registerUser } from "../Service/UserService";
+import { errorNotification, successNotification } from "../Utility/NotificationUtil";
 
 const RegisterPage = () => {
+   const [loading, setLoading] = React.useState(false);
+   const navigate = useNavigate();
    const form = useForm({
       initialValues: {
+         name: "",
          type: "PATIENT",
          email: "",
          password: "",
@@ -14,14 +20,31 @@ const RegisterPage = () => {
       },
 
       validate: {
+         name: (value: any) => (value ? null : "Name is required"),
          email: (value: any) => (/^\S+@\S+$/.test(value) ? null : "Invalid email"),
-         password: (value: any) => (!value ? "Password is required" : null),
-         confirmPassword: (value: any, values: any) => (value == values.password ? null : "Passwords do not match"),
+         password: (value: any) =>
+            !value
+               ? "Password is required"
+               : /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,15}$/.test(value)
+                 ? null
+                 : "Password must be 8–15 characters, include uppercase, lowercase, number, and special character",
+         confirmPassword: (value: any, values: any) => (value === values.password ? null : "Passwords do not match"),
       },
    });
 
    const handleSubmit = (values: typeof form.values) => {
-      console.log(values);
+      setLoading(true);
+      registerUser(values)
+         .then((response: any) => {
+            successNotification("Registration Successfully");
+            navigate("/login");
+         })
+         .catch((error: any) => {
+            errorNotification(error.response?.data?.errorMessage || "Registration failed");
+         })
+         .finally(() => {
+            setLoading(false);
+         });
    };
    return (
       <div
@@ -52,6 +75,15 @@ const RegisterPage = () => {
                   ]}
                   {...form.getInputProps("type")}
                />
+
+               <TextInput
+                  className="transition duration 300"
+                  variant="unstyled"
+                  size="md"
+                  radius="md"
+                  placeholder="Name"
+                  {...form.getInputProps("name")}
+               />
                <TextInput
                   className="transition duration 300"
                   variant="unstyled"
@@ -75,7 +107,7 @@ const RegisterPage = () => {
                   placeholder="Confirm Password"
                   {...form.getInputProps("confirmPassword")}
                />
-               <Button type="submit" color="pink" radius="md" size="md">
+               <Button loading={loading} type="submit" color="pink" radius="md" size="md">
                   Register
                </Button>
                <div className="text-neutral-100 text-sm self-center">
